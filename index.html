@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Simulador TV Analógica & Satélite Banda C (1993)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Consolas', 'Courier New', monospace; }
+  body { background: #050505; color: #dcdcdc; display: flex; height: 100vh; overflow: hidden; }
+  
+  #tv-container {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    background: #000; position: relative;
+  }
+  canvas {
+    max-width: 98%; max-height: 98%; aspect-ratio: 4 / 3;
+    background: #000; border-radius: 10px;
+    box-shadow: 0 0 60px rgba(0,0,0,0.95);
+  }
+  canvas.widescreen { aspect-ratio: 16 / 9; border-radius: 4px; }
+
+  #osd {
+    position: absolute; top: 6%; right: 8%; color: #39ff14;
+    font-size: 32px; font-weight: bold; letter-spacing: 3px;
+    text-shadow: 2px 2px 0px #002200, 0 0 10px rgba(57,255,20,0.75);
+    pointer-events: none; transition: opacity 0.25s;
+  }
+
+  #recBadge {
+    position: absolute; top: 6%; left: 7%; color: #ff2a2a;
+    font-size: 18px; font-weight: bold; letter-spacing: 2px;
+    text-shadow: 0 0 8px rgba(255, 42, 42, 0.8);
+    display: none; pointer-events: none;
+  }
+
+  #painel {
+    width: 350px; background: #121214; border-left: 2px solid #28282c;
+    padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
+  }
+  #painel.oculto { display: none; }
+  h2 { font-size: 12px; color: #39ff14; border-bottom: 1px solid #2a2a2e; padding-bottom: 4px; text-transform: uppercase; margin-top: 4px; }
+  
+  .btn-arquivo {
+    background: #1f471c; color: #fff; border: 1px solid #39ff14; padding: 10px;
+    text-align: center; cursor: pointer; font-weight: bold; border-radius: 4px; font-size: 12px;
+  }
+  .btn-arquivo:hover { background: #2b6327; }
+  input[type="file"] { display: none; }
+
+  .btn-rec {
+    background: #3a1515; color: #ff6b6b; border: 1px solid #ff3b3b; padding: 9px;
+    text-align: center; cursor: pointer; font-weight: bold; border-radius: 4px; font-size: 12px;
+  }
+  .btn-rec:hover { background: #521c1c; }
+  .btn-rec.gravando { background: #c91818; color: #fff; animation: piscar 1s infinite; }
+  @keyframes piscar { 50% { opacity: 0.65; } }
+
+  .canal-box {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #1b1b1f; padding: 8px 10px; border-radius: 4px; border: 1px solid #34343a;
+  }
+  .canal-box button {
+    background: #2a2a30; color: #fff; border: 1px solid #555; padding: 6px 12px;
+    cursor: pointer; font-weight: bold; font-size: 13px;
+  }
+  .canal-box button:hover { background: #39ff14; color: #000; }
+
+  .controle { display: flex; flex-direction: column; gap: 2px; }
+  .controle label { font-size: 11.5px; display: flex; justify-content: space-between; color: #bbb; }
+  .controle span { color: #39ff14; font-weight: bold; }
+  input[type="range"] { width: 100%; accent-color: #39ff14; cursor: pointer; }
+
+  .check-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; color: #bbb; background: #1a1a1d; padding: 6px 8px; border-radius: 4px;
+  }
+  .dica { font-size: 11px; color: #888; line-height: 1.4; margin-top: auto; border-top: 1px solid #262626; padding-top: 8px; }
+</style>
+</head>
+<body>
+
+<div id="tv-container">
+  <canvas id="tela" width="960" height="720"></canvas>
+  <div id="osd">03</div>
+  <div id="recBadge">● REC</div>
+</div>
+
+<div id="painel">
+  <h2>Conversor Jerrold 450 (Ao Vivo)</h2>
+  
+  <label class="btn-arquivo">
+    + ADICIONAR VÍDEOS NOS CANAIS (.MP4)
+    <input type="file" id="inputVideos" accept="video/*" multiple>
+  </label>
+
+  <button id="btnGravar" class="btn-rec">● GRAVAR VÍDEO + ÁUDIO</button>
+
+  <div class="canal-box">
+    <button id="chMenos">CH ▼</button>
+    <div style="text-align:center">
+      <div id="chLabel" style="font-size:18px; color:#39ff14; font-weight:bold;">CH 03</div>
+      <div id="chNome" style="font-size:10px; color:#888; max-width:135px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">SEM SINAL</div>
+    </div>
+    <button id="chMais">CH ▲</button>
+  </div>
+
+  <h2>Satélite Banda C (Por Canal)</h2>
+
+  <div class="controle">
+    <label>Trânsito Solar (Gradual) <span id="vSolar">25%</span></label>
+    <input type="range" id="solar" min="0" max="1" step="0.01" value="0.25">
+  </div>
+
+  <div class="controle">
+    <label>Sinal Cabo Coaxial <span id="vSinal">98%</span></label>
+    <input type="range" id="sinal" min="0" max="1" step="0.01" value="0.98">
+  </div>
+
+  <div class="controle">
+    <label>Volume (Áudio + Estalos FM) <span id="vVol">80%</span></label>
+    <input type="range" id="volume" min="0" max="1" step="0.01" value="0.80">
+  </div>
+
+  <h2>Ajustes da TV & Fita VHS</h2>
+
+  <div class="controle">
+    <label>Brilho <span id="vBrilho">0%</span></label>
+    <input type="range" id="brilho" min="-0.5" max="0.5" step="0.01" value="0">
+  </div>
+
+  <div class="controle">
+    <label>Contraste <span id="vContraste">104%</span></label>
+    <input type="range" id="contraste" min="0" max="2" step="0.01" value="1.04">
+  </div>
+
+  <div class="controle">
+    <label>Saturação (NTSC) <span id="vSaturacao">115%</span></label>
+    <input type="range" id="saturacao" min="0" max="2.5" step="0.01" value="1.15">
+  </div>
+
+  <div class="controle">
+    <label>Suavidade VHS (Blur Analógico) <span id="vNitidez">65%</span></label>
+    <input type="range" id="nitidez" min="0" max="1" step="0.05" value="0.65">
+  </div>
+
+  <div class="controle">
+    <label>Fantasma / Reflexão <span id="vFantasma">8%</span></label>
+    <input type="range" id="fantasma" min="0" max="0.8" step="0.01" value="0.08">
+  </div>
+
+  <div class="check-row">
+    <span>Ruído de Cabeçote VHS (Borda Inferior)</span>
+    <input type="checkbox" id="vhsNoise" checked style="accent-color:#39ff14;">
+  </div>
+
+  <div class="canal-box" style="justify-content:center;">
+    <button id="btnAspecto" style="width:100%; font-size:11.5px;">TELA: 4:3 (NTSC 1993)</button>
+  </div>
+
+  <div class="dica">
+    <b>Atalhos:</b> <b>H</b> esconde painel | <b>↑/↓</b> troca canal.<br>
+    Todos os canais rodam ao vivo simultaneamente sem resetar ao zapear!
+  </div>
+</div>
+
+<div id="poolVideos" style="display:none"></div>
+
+<script>
+const canvas = document.getElementById('tela');
+const gl = canvas.getContext('webgl2');
+const osd = document.getElementById('osd');
+const poolVideos = document.getElementById('poolVideos');
+
+const vsSource = `#version 300 es
+in vec2 a_pos;
+out vec2 v_uv;
+void main() {
+  v_uv = a_pos * 0.5 + 0.5;
+  v_uv.y = 1.0 - v_uv.y;
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+const fsSource = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 outColor;
+
+uniform sampler2D u_tex;
+uniform float u_time;
+uniform float u_solar;
+uniform float u_sinal;
+uniform float u_brilho;
+uniform float u_contraste;
+uniform float u_saturacao;
+uniform float u_nitidez;
+uniform float u_fantasma;
+uniform float u_trocaCanal;
+uniform bool u_vhsNoise;
+uniform bool u_temVideo;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float ruido_macio(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash12(i + vec2(0.0, 0.0)), hash12(i + vec2(1.0, 0.0)), u.x),
+    mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  ) * 2.0 - 1.0;
+}
+
+vec3 rgb_para_yiq(vec3 c) {
+  return vec3(
+    dot(c, vec3(0.299, 0.587, 0.114)),
+    dot(c, vec3(0.596, -0.274, -0.322)),
+    dot(c, vec3(0.211, -0.523, 0.312))
+  );
+}
+
+vec3 yiq_para_rgb(vec3 yiq) {
+  return vec3(
+    dot(yiq, vec3(1.0, 0.956, 0.621)),
+    dot(yiq, vec3(1.0, -0.272, -0.647)),
+    dot(yiq, vec3(1.0, -1.106, 1.703))
+  );
+}
+
+void main() {
+  vec2 uv = v_uv;
+  float frame_t = floor(u_time * 59.94);
+
+  // 1. Ruído de cabeçote VHS animado na base
+  if (u_vhsNoise && uv.y > 0.972) {
+    float faixa_vhs = smoothstep(0.972, 1.0, uv.y);
+    uv.x = fract(uv.x + ruido_macio(vec2(uv.y * 120.0 + frame_t * 3.1, frame_t * 1.7)) * 0.035 * faixa_vhs);
+  }
+
+  // 2. Tremor horizontal contínuo + salto de troca de canal
+  float sinalEfetivo = u_temVideo ? u_sinal : 0.0;
+  float perdaSinal = 1.0 - sinalEfetivo;
+  float instabilidade = clamp(u_trocaCanal + pow(perdaSinal, 2.5) * 0.75 + pow(u_solar, 4.0) * 0.2, 0.0, 1.0);
+  
+  float jitter_h = ruido_macio(vec2(uv.y * 180.0 + frame_t * 2.3, frame_t * 1.3)) * 0.006 * instabilidade;
+  float rolagem_v = (instabilidade > 0.45) ? fract(u_trocaCanal * 1.8 + (instabilidade - 0.45) * 1.8) : 0.0;
+  vec2 uv_d = vec2(fract(uv.x + jitter_h), fract(uv.y + rolagem_v));
+
+  vec2 pixel = 1.0 / vec2(960.0, 720.0);
+
+  // 3. Desfoque analógico de fita VHS
+  float blur_raio = 0.6 + u_nitidez * 2.2;
+  vec3 cor = vec3(0.0);
+  if (u_temVideo) {
+    cor += texture(u_tex, uv_d).rgb * 0.36;
+    cor += texture(u_tex, uv_d - vec2(pixel.x * blur_raio, 0.0)).rgb * 0.22;
+    cor += texture(u_tex, uv_d + vec2(pixel.x * blur_raio, 0.0)).rgb * 0.22;
+    cor += texture(u_tex, uv_d - vec2(0.0, pixel.y * blur_raio * 0.5)).rgb * 0.10;
+    cor += texture(u_tex, uv_d + vec2(0.0, pixel.y * blur_raio * 0.5)).rgb * 0.10;
+  } else {
+    cor = vec3(0.11);
+  }
+
+  // Fantasma suave
+  vec3 cor_fantasma = u_temVideo ? texture(u_tex, vec2(fract(uv_d.x - 0.014), uv_d.y)).rgb : cor;
+  cor = mix(cor, max(cor, cor_fantasma), u_fantasma);
+
+  // Sangramento horizontal de cor NTSC
+  vec3 cor_croma = u_temVideo ? texture(u_tex, uv_d - vec2(pixel.x * 5.0, 0.0)).rgb : cor;
+  vec3 yiq = rgb_para_yiq(cor);
+  vec3 yiq_croma = rgb_para_yiq(cor_croma);
+  yiq.yz = mix(yiq.yz, yiq_croma.yz, 0.65);
+
+  // 4. TRAÇOS HORIZONTAIS FM SPARKLES (Progressão real: raríssimos em 1-5%, densos em 80-100%)
+  float tracos_luma = 0.0;
+  float tracos_i = 0.0;
+  float tracos_q = 0.0;
+
+  if (u_solar > 0.005 && u_temVideo) {
+    float shift_x1 = hash12(vec2(frame_t, 1.3)) * 120.0;
+    float shift_x2 = hash12(vec2(frame_t, 7.9)) * 120.0;
+    
+    float r1 = ruido_macio(vec2(uv.x * 58.0 + shift_x1 + hash12(vec2(floor(uv.y * 270.0), frame_t)) * 15.0, uv.y * 270.0 + frame_t * 41.0));
+    float r2 = ruido_macio(vec2(uv.x * 38.0 + shift_x2 - frame_t * 9.0, uv.y * 320.0 + frame_t * 59.0));
+    
+    // Limiar ultra-seletivo nas pontas baixas: em 2% apenas picos acima de 0.985 passam (1 ou 2 traços na tela)
+    float curva_solar = pow(u_solar, 1.45);
+    float limiar = 0.992 - curva_solar * 0.65;
+    float intensidade_pico = smoothstep(0.0, 0.15, u_solar) * 0.55 + u_solar * 0.45;
+
+    float pico_branco = smoothstep(limiar, limiar + 0.10, r1);
+    float pico_preto  = smoothstep(limiar + 0.015, limiar + 0.115, -r2);
+    
+    tracos_luma += (pico_branco * 0.95 - pico_preto * 0.85) * intensidade_pico;
+
+    float r_cor = ruido_macio(vec2(uv.x * 46.0 + shift_x1 * 0.7, uv.y * 290.0 + frame_t * 73.0));
+    float pico_cor = smoothstep(limiar + 0.01, limiar + 0.11, abs(r_cor));
+    float ang = hash12(vec2(floor(uv.y * 290.0), frame_t)) * 6.2831;
+    tracos_i += cos(ang) * pico_cor * 0.50 * intensidade_pico;
+    tracos_q += sin(ang) * pico_cor * 0.50 * intensidade_pico;
+  }
+
+  // 5. GRANULAÇÃO DE FITA VHS E NEVE EM MOVIMENTO CONSTANTE (60 FPS)
+  vec2 mov_gran1 = vec2(hash12(vec2(frame_t, 3.1)) * 700.0, hash12(vec2(frame_t, 9.7)) * 700.0);
+  vec2 mov_gran2 = vec2(hash12(vec2(frame_t, 14.2)) * 700.0, hash12(vec2(frame_t, 21.8)) * 700.0);
+
+  float gran_fita = ruido_macio(vec2(uv.x * 310.0, uv.y * 250.0) + mov_gran1) * 0.052;
+  float neve_cabo = ruido_macio(vec2(uv.x * 270.0, uv.y * 230.0) + mov_gran2) * pow(perdaSinal, 1.4) * 0.88;
+
+  yiq.x += gran_fita + neve_cabo + tracos_luma;
+
+  float croma_fita_i = ruido_macio(vec2(uv.x * 165.0, uv.y * 190.0) + mov_gran1 * 0.6);
+  float croma_fita_q = ruido_macio(vec2(uv.x * 165.0, uv.y * 190.0) + mov_gran2 * 0.6);
+  float nivel_croma_fita = 0.030 + pow(perdaSinal, 1.4) * 0.35 + pow(u_solar, 1.8) * 0.055;
+
+  float retencao_cor = smoothstep(0.15, 0.55, sinalEfetivo) * (1.0 - pow(u_solar, 3.0) * 0.35);
+  yiq.yz = yiq.yz * (u_saturacao * retencao_cor)
+         + vec2(croma_fita_i, croma_fita_q) * nivel_croma_fita
+         + vec2(tracos_i, tracos_q);
+
+  if (instabilidade > 0.45 && uv_d.y > 0.95) yiq.x = -0.25;
+
+  yiq.x = (yiq.x - 0.5) * u_contraste + 0.5 + u_brilho;
+
+  vec3 final_rgb = clamp(yiq_para_rgb(yiq), 0.0, 1.0);
+  outColor = vec4(final_rgb, 1.0);
+}`;
+
+function compilarShader(tipo, src) {
+  const s = gl.createShader(tipo);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  return s;
+}
+
+const prog = gl.createProgram();
+gl.attachShader(prog, compilarShader(gl.VERTEX_SHADER, vsSource));
+gl.attachShader(prog, compilarShader(gl.FRAGMENT_SHADER, fsSource));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+const locPos = gl.getAttribLocation(prog, 'a_pos');
+gl.enableVertexAttribArray(locPos);
+gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+const tex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+
+// --- ÁUDIO ANALÓGICO COM DISTORÇÃO FM + ESTALOS + GRAVAÇÃO ---
+let audioCtx, hissGain, clickGain, shaperNode, masterGain, tvToneFilter, recordDest;
+
+function criarCurvaDistorcao(intensidade) {
+  const n = 44100;
+  const curve = new Float32Array(n);
+  const k = intensidade * 65.0;
+  for (let i = 0; i < n; ++i) {
+    const x = (i * 2) / n - 1;
+    if (k < 0.1) {
+      curve[i] = x;
+    } else {
+      curve[i] = ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+    }
+  }
+  return curve;
+}
+
+function iniciarAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const sr = audioCtx.sampleRate;
+
+  masterGain = audioCtx.createGain();
+  masterGain.connect(audioCtx.destination);
+
+  recordDest = audioCtx.createMediaStreamDestination();
+  masterGain.connect(recordDest);
+
+  const hissBuf = audioCtx.createBuffer(1, sr * 2, sr);
+  const hissData = hissBuf.getChannelData(0);
+  for (let i = 0; i < hissData.length; i++) hissData[i] = Math.random() * 2 - 1;
+
+  const hissSrc = audioCtx.createBufferSource();
+  hissSrc.buffer = hissBuf;
+  hissSrc.loop = true;
+
+  const hissFilter = audioCtx.createBiquadFilter();
+  hissFilter.type = 'bandpass';
+  hissFilter.frequency.value = 1500;
+  hissFilter.Q.value = 0.55;
+
+  hissGain = audioCtx.createGain();
+  hissSrc.connect(hissFilter);
+  hissFilter.connect(hissGain);
+  hissGain.connect(masterGain);
+  hissSrc.start(0);
+
+  const clickBuf = audioCtx.createBuffer(1, sr * 4, sr);
+  const clickData = clickBuf.getChannelData(0);
+  let rajada = 0;
+  for (let i = 0; i < clickData.length; i++) {
+    if (Math.random() > 0.9965) rajada = Math.floor(Math.random() * 18) + 3;
+    if (rajada > 0) {
+      clickData[i] = (Math.random() * 2.0 - 1.0) * (rajada / 15.0);
+      rajada--;
+    } else if (Math.random() > 0.994) {
+      clickData[i] = (Math.random() > 0.5 ? 1.0 : -1.0) * (0.4 + Math.random() * 0.6);
+    } else {
+      clickData[i] = 0.0;
+    }
+  }
+
+  const clickSrc = audioCtx.createBufferSource();
+  clickSrc.buffer = clickBuf;
+  clickSrc.loop = true;
+
+  const clickFilter = audioCtx.createBiquadFilter();
+  clickFilter.type = 'bandpass';
+  clickFilter.frequency.value = 2200;
+  clickFilter.Q.value = 0.4;
+
+  clickGain = audioCtx.createGain();
+  clickSrc.connect(clickFilter);
+  clickFilter.connect(clickGain);
+  clickGain.connect(masterGain);
+  clickSrc.start(0);
+
+  tvToneFilter = audioCtx.createBiquadFilter();
+  tvToneFilter.type = 'bandpass';
+  tvToneFilter.frequency.value = 1100;
+  tvToneFilter.Q.value = 0.32;
+
+  shaperNode = audioCtx.createWaveShaper();
+  shaperNode.oversample = '2x';
+  shaperNode.curve = criarCurvaDistorcao(0.25);
+
+  tvToneFilter.connect(shaperNode);
+  shaperNode.connect(masterGain);
+
+  Object.values(canais).forEach(conectarCanalAoAudio);
+  atualizarAudio();
+}
+
+function conectarCanalAoAudio(canalObj) {
+  if (!audioCtx || canalObj.audioConectado) return;
+  const src = audioCtx.createMediaElementSource(canalObj.videoEl);
+  const gain = audioCtx.createGain();
+  gain.gain.value = 0.0;
+  src.connect(gain);
+  gain.connect(tvToneFilter);
+  canalObj.gainNode = gain;
+  canalObj.audioConectado = true;
+}
+
+function clampVal(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+function atualizarAudio() {
+  if (!audioCtx) return;
+  const vol = parseFloat(document.getElementById('volume').value);
+  const temVideo = Boolean(canais[canalAtual]);
+  const sinal = temVideo ? parseFloat(document.getElementById('sinal').value) : 0;
+  const solar = temVideo ? parseFloat(document.getElementById('solar').value) : 0;
+  
+  masterGain.gain.value = vol;
+
+  const nivelDistorcao = clampVal(Math.pow(solar, 1.45) * 1.25 + Math.pow(1.0 - sinal, 1.5) * 1.2, 0.0, 1.5);
+  shaperNode.curve = criarCurvaDistorcao(nivelDistorcao);
+
+  Object.entries(canais).forEach(([chNum, cObj]) => {
+    if (cObj.gainNode) {
+      if (parseInt(chNum) === canalAtual) {
+        cObj.gainNode.gain.value = Math.pow(sinal, 0.7) * (1.0 + solar * 0.45);
+      } else {
+        cObj.gainNode.gain.value = 0.0;
+      }
+    }
+  });
+
+  hissGain.gain.value = Math.pow(1.0 - sinal, 1.3) * 0.42 + Math.pow(solar, 1.85) * 0.22;
+  clickGain.gain.value = Math.pow(solar, 1.55) * 0.85 + Math.pow(1.0 - sinal, 1.6) * 0.35;
+}
+
+// --- GERENCIADOR DE CANAIS SIMULTÂNEOS (ACUMULATIVO E SEM RESETAR) ---
+let canais = {};
+let canalAtual = 3;
+let proximoCanalLivre = 3;
+let osdTimer;
+let pulsoTroca = 0.0;
+
+function mostrarOSD(texto) {
+  osd.textContent = texto;
+  osd.style.opacity = '1';
+  clearTimeout(osdTimer);
+  osdTimer = setTimeout(() => { osd.style.opacity = '0'; }, 2800);
+}
+
+function sintonizarCanal(num) {
+  if (num < 2) num = 30;
+  if (num > 30) num = 2;
+  canalAtual = num;
+  pulsoTroca = 0.75;
+
+  const chStr = String(canalAtual).padStart(2, '0');
+  document.getElementById('chLabel').textContent = 'CH ' + chStr;
+  mostrarOSD(chStr);
+
+  if (canais[canalAtual]) {
+    document.getElementById('chNome').textContent = canais[canalAtual].nome;
+    document.getElementById('solar').value = canais[canalAtual].solar;
+    document.getElementById('vSolar').textContent = Math.round(canais[canalAtual].solar * 100) + '%';
+    document.getElementById('sinal').value = canais[canalAtual].sinal;
+    document.getElementById('vSinal').textContent = Math.round(canais[canalAtual].sinal * 100) + '%';
+    
+    if (canais[canalAtual].videoEl.paused) {
+      canais[canalAtual].videoEl.play();
+    }
+  } else {
+    document.getElementById('chNome').textContent = 'SEM SINAL';
+  }
+  atualizarAudio();
+}
+
+document.getElementById('inputVideos').addEventListener('change', (e) => {
+  iniciarAudio();
+  const arquivos = Array.from(e.target.files);
+  const presetsSol = [0.25, 0.0, 0.68, 0.12, 0.0, 0.48, 0.85];
+  let primeiroAdicionado = null;
+
+  arquivos.forEach((arq, idx) => {
+    const ch = proximoCanalLivre;
+    if (ch <= 30) {
+      if (primeiroAdicionado === null) primeiroAdicionado = ch;
+
+      const vidEl = document.createElement('video');
+      vidEl.src = URL.createObjectURL(arq);
+      vidEl.loop = true;
+      vidEl.playsInline = true;
+      vidEl.crossOrigin = 'anonymous';
+      poolVideos.appendChild(vidEl);
+
+      canais[ch] = {
+        nome: arq.name,
+        videoEl: vidEl,
+        solar: presetsSol[(ch - 3) % presetsSol.length],
+        sinal: 0.98,
+        audioConectado: false,
+        gainNode: null
+      };
+
+      conectarCanalAoAudio(canais[ch]);
+      vidEl.play();
+      proximoCanalLivre++;
+    }
+  });
+
+  if (primeiroAdicionado !== null) {
+    sintonizarCanal(primeiroAdicionado);
+  }
+  e.target.value = '';
+});
+
+document.getElementById('chMais').onclick = () => { iniciarAudio(); sintonizarCanal(canalAtual + 1); };
+document.getElementById('chMenos').onclick = () => { iniciarAudio(); sintonizarCanal(canalAtual - 1); };
+
+// --- GRAVAÇÃO DIRETA DE VÍDEO + ÁUDIO ---
+let mediaRecorder;
+let chunksGravados = [];
+let gravando = false;
+
+document.getElementById('btnGravar').onclick = function() {
+  iniciarAudio();
+  if (!gravando) {
+    chunksGravados = [];
+    const videoStream = canvas.captureStream(60);
+    const combinedStream = new MediaStream([
+      ...videoStream.getVideoTracks(),
+      ...recordDest.stream.getAudioTracks()
+    ]);
+
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+      ? 'video/webm;codecs=vp9,opus'
+      : 'video/webm';
+
+    mediaRecorder = new MediaRecorder(combinedStream, { mimeType: mime, videoBitsPerSecond: 8000000 });
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunksGravados.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(chunksGravados, { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gravacao_tv_rf_${Date.now()}.webm`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    mediaRecorder.start();
+    gravando = true;
+    this.textContent = '■ PARAR E SALVAR VÍDEO';
+    this.classList.add('gravando');
+    document.getElementById('recBadge').style.display = 'block';
+  } else {
+    mediaRecorder.stop();
+    gravando = false;
+    this.textContent = '● GRAVAR VÍDEO + ÁUDIO';
+    this.classList.remove('gravando');
+    document.getElementById('recBadge').style.display = 'none';
+  }
+};
+
+// --- SLIDERS ---
+const sliders = [
+  ['solar', 'vSolar', v => Math.round(v*100) + '%', 'SOLAR'],
+  ['sinal', 'vSinal', v => Math.round(v*100) + '%', 'SINAL'],
+  ['volume', 'vVol', v => Math.round(v*100) + '%', 'VOL'],
+  ['brilho', 'vBrilho', v => Math.round(v*200) + '%', 'BRILHO'],
+  ['contraste', 'vContraste', v => Math.round(v*100) + '%', 'CONTRASTE'],
+  ['saturacao', 'vSaturacao', v => Math.round(v*100) + '%', 'COR'],
+  ['nitidez', 'vNitidez', v => Math.round(v*100) + '%', 'SUAVIDADE'],
+  ['fantasma', 'vFantasma', v => Math.round(v*125) + '%', 'FANTASMA']
+];
+
+sliders.forEach(([id, labelId, fmt, osdNome]) => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    iniciarAudio();
+    const val = parseFloat(el.value);
+    document.getElementById(labelId).textContent = fmt(val);
+    mostrarOSD(`${osdNome} ${fmt(val)}`);
+
+    if (canais[canalAtual]) {
+      if (id === 'solar') canais[canalAtual].solar = val;
+      if (id === 'sinal') canais[canalAtual].sinal = val;
+    }
+    if (id === 'sinal' || id === 'volume' || id === 'solar') atualizarAudio();
+  });
+});
+
+document.getElementById('btnAspecto').onclick = function() {
+  canvas.classList.toggle('widescreen');
+  this.textContent = canvas.classList.contains('widescreen') ? 'TELA: 16:9 (WIDE)' : 'TELA: 4:3 (NTSC 1993)';
+};
+
+window.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() === 'h') document.getElementById('painel').classList.toggle('oculto');
+  if (e.key === 'ArrowUp') { iniciarAudio(); sintonizarCanal(canalAtual + 1); }
+  if (e.key === 'ArrowDown') { iniciarAudio(); sintonizarCanal(canalAtual - 1); }
+});
+
+function render(t) {
+  if (pulsoTroca > 0.0) pulsoTroca = Math.max(0.0, pulsoTroca - 0.045);
+
+  const canalObj = canais[canalAtual];
+  const temVideo = Boolean(canalObj && canalObj.videoEl && canalObj.videoEl.readyState >= 2);
+
+  if (temVideo) {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canalObj.videoEl);
+  }
+
+  gl.uniform1f(gl.getUniformLocation(prog, 'u_time'), t * 0.001);
+  gl.uniform1f(gl.getUniformLocation(prog, 'u_solar'), parseFloat(document.getElementById('solar').value));
+  gl.uniform1f(gl.getUniformLocation(prog, 'u_sinal'), parseFloat(document.getElementById('sinal').value));
+  gl.uniform1f(gl.getUniformLocation(prog, 'u_brilho'), parseFloat(document.getElementById('brilho').value));
+  gl.uniform1f(gl.getUniformLocation(prog, 'u_contraste'), parseFloat(document.getElementById('contraste').value));
+  gl.uniform1f(gl.getUniformLocation(prog, 'u_saturacao'), parseFloat(document.getElementById('saturacao').value));
+  gl.uniform1f(gl.getUniformLocation(prog, 'u_nitidez'), parseFloat(document.getElementById('nitidez').value));
+  gl.uniform1f(gl.getUniformLocation(prog, 'u_fantasma'), parseFloat(document.getElementById('fantasma').value));
+  gl.uniform1f(gl.getUniformLocation(prog, 'u_trocaCanal'), pulsoTroca);
+  gl.uniform1i(gl.getUniformLocation(prog, 'u_vhsNoise'), document.getElementById('vhsNoise').checked ? 1 : 0);
+  gl.uniform1i(gl.getUniformLocation(prog, 'u_temVideo'), temVideo ? 1 : 0);
+
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

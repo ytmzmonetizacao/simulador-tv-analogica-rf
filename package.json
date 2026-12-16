@@ -1,0 +1,14 @@
+{
+  "name": "simulador-tv-analogica-rf",
+  "version": "1.0.0",
+  "description": "Simulador de TV Analógica e Satélite Banda C",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . SimuladorTV_RF --platform=win32 --arch=x64 --icon=icone.ico --out=dist --overwrite"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.0"
+  }
+}
