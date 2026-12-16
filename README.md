@@ -1,5 +1,9 @@
 # 📺 Simulador de TV Analógica & Satélite Banda C (1993)
 
+![Exemplo 1](preview1.png)
+
+![Exemplo 2](preview2.png)
+
 Simulador em tempo real de sinais de TV analógica (NTSC/VHS) e interferência solar em satélite Banda C (*Sun Outage*), desenvolvido com WebGL 2, Web Audio API e Electron.
 
 ## ✨ Recursos
