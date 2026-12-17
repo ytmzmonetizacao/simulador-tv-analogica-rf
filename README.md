@@ -17,6 +17,8 @@ Simulador em tempo real de sinais de TV analógica (NTSC/VHS) e interferência s
 - **`H`**: Ocultar / Mostrar painel de controle
 - **`Seta ↑` / `Seta ↓`**: Trocar de canal
 
-## 🤖 Uso de IA
+## 🛠️ Créditos e Uso de Inteligência Artificial
+Em respeito à transparência no desenvolvimento de software, este projeto foi construído em colaboração entre direção humana e IA:
 
-Programa parcialmente criado com a ajuda da IA generativa.
+- **Idealização, Direção Criativa & Testes:** Douglas — definição dos requisitos técnicos, curadoria de referências reais de *Sun Outage* (1993), validação visual/sonora quadro a quadro e testes de desempenho.
+- **Assistência de Programação:** Google Gemini — escrita e refinamento dos shaders GLSL (espaço de cor YIQ, ruído FM e suavidade VHS), síntese de áudio analógico (Web Audio API) e scripts de empacotamento.
