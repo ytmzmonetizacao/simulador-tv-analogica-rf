@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 
 function criarJanela() {
@@ -12,13 +12,17 @@ function criarJanela() {
     autoHideMenuBar: true,
     backgroundColor: '#050505',
     webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true
+      nodeIntegration: true,
+      contextIsolation: false
     }
   });
 
   win.loadFile('index.html');
 }
+
+ipcMain.on('sair-app', () => {
+  app.quit();
+});
 
 app.whenReady().then(criarJanela);
 

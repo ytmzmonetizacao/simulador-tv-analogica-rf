@@ -1,3 +1,6 @@
+🌐 **Idioma / Language:** **🇧🇷 Português** | [🇺🇸 English](README.en.md)
+
+
 # 📺 Simulador de TV Analógica & Satélite Banda C (1993)
 
 ![Exemplo 1](preview1.png)

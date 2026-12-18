@@ -5,7 +5,7 @@
 <title>Simulador TV Analógica & Satélite Banda C (1993)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Consolas', 'Courier New', monospace; }
-  body { background: #050505; color: #dcdcdc; display: flex; height: 100vh; overflow: hidden; }
+  body { background: #050505; color: #dcdcdc; display: flex; height: 100vh; overflow: hidden; user-select: none; }
   
   #tv-container {
     flex: 1; display: flex; align-items: center; justify-content: center;
@@ -32,6 +32,67 @@
     display: none; pointer-events: none;
   }
 
+  /* --- OVERLAY DO MENU PRINCIPAL / CONFIGURAÇÕES / CRÉDITOS --- */
+  #menuOverlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(5, 5, 7, 0.86);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #menuOverlay.oculto { display: none; }
+
+  .menu-box {
+    width: 440px; max-width: 92vw;
+    background: #101012; border: 2px solid #39ff14;
+    box-shadow: 0 0 35px rgba(57, 255, 20, 0.25), inset 0 0 20px rgba(57, 255, 20, 0.06);
+    padding: 28px 26px; border-radius: 6px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .menu-titulo {
+    text-align: center; color: #39ff14; font-size: 20px; font-weight: bold;
+    letter-spacing: 2px; text-shadow: 0 0 10px rgba(57, 255, 20, 0.6);
+    border-bottom: 1px solid #263b24; padding-bottom: 12px; margin-bottom: 4px;
+  }
+  .menu-subtitulo {
+    text-align: center; color: #888; font-size: 11px; margin-top: -8px; margin-bottom: 6px;
+  }
+
+  .menu-btn {
+    background: #18181c; color: #e0e0e0; border: 1px solid #383840;
+    padding: 13px 16px; font-size: 15px; font-weight: bold; letter-spacing: 1px;
+    cursor: pointer; border-radius: 4px; text-align: center; transition: 0.15s;
+  }
+  .menu-btn:hover {
+    background: #39ff14; color: #000; border-color: #39ff14;
+    box-shadow: 0 0 15px rgba(57, 255, 20, 0.5);
+  }
+  .menu-btn.sair:hover {
+    background: #ff3333; color: #fff; border-color: #ff3333;
+    box-shadow: 0 0 15px rgba(255, 51, 51, 0.5);
+  }
+
+  .tela-menu { display: none; flex-direction: column; gap: 14px; }
+  .tela-menu.ativa { display: flex; }
+
+  .opt-row {
+    display: flex; flex-direction: column; gap: 6px;
+    background: #16161a; padding: 12px; border-radius: 4px; border: 1px solid #2a2a30;
+  }
+  .opt-row label { font-size: 12.5px; color: #bbb; display: flex; justify-content: space-between; }
+  .opt-row span { color: #39ff14; font-weight: bold; }
+  .opt-select {
+    background: #222228; color: #fff; border: 1px solid #444; padding: 8px;
+    border-radius: 4px; font-size: 13px; cursor: pointer;
+  }
+  .opt-select:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .creditos-texto {
+    background: #16161a; padding: 14px; border-radius: 4px; border: 1px solid #2a2a30;
+    font-size: 12px; line-height: 1.6; color: #ccc;
+  }
+  .creditos-texto strong { color: #39ff14; }
+
+  /* --- PAINEL LATERAL DO SIMULADOR --- */
   #painel {
     width: 350px; background: #121214; border-left: 2px solid #28282c;
     padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
@@ -78,21 +139,81 @@
 </head>
 <body>
 
+<!-- OVERLAY DE MENUS -->
+<div id="menuOverlay">
+  <div class="menu-box">
+    <!-- TELA 1: MENU PRINCIPAL -->
+    <div id="telaPrincipal" class="tela-menu ativa">
+      <div class="menu-titulo" data-i18n="appTitle">SIMULADOR TV ANALÓGICA RF</div>
+      <div class="menu-subtitulo">NTSC / VHS / BANDA C (1993) — v1.0.2</div>
+
+      <button id="btnMenuStart" class="menu-btn" data-i18n="menuStart">COMEÇAR</button>
+      <button id="btnMenuOptions" class="menu-btn" data-i18n="menuOptions">CONFIGURAÇÕES</button>
+      <button id="btnMenuCredits" class="menu-btn" data-i18n="menuCredits">CRÉDITOS</button>
+      <button id="btnMenuExit" class="menu-btn sair" data-i18n="menuExit">SAIR</button>
+    </div>
+
+    <!-- TELA 2: CONFIGURAÇÕES -->
+    <div id="telaOptions" class="tela-menu">
+      <div class="menu-titulo" data-i18n="optTitle">CONFIGURAÇÕES</div>
+
+      <div class="opt-row">
+        <label><span data-i18n="optLang">Idioma / Language</span></label>
+        <select id="selectIdioma" class="opt-select">
+          <option value="pt">Português (Brasil)</option>
+          <option value="en">English (US)</option>
+        </select>
+      </div>
+
+      <div class="opt-row">
+        <label><span data-i18n="optMasterVol">Volume Geral</span> <span id="vMasterOpt">80%</span></label>
+        <input type="range" id="masterVolumeOpt" min="0" max="1" step="0.01" value="0.80">
+      </div>
+
+      <div class="opt-row">
+        <label><span data-i18n="optTheme">Tema do Aplicativo</span> <span data-i18n="optSoon" style="color:#888; font-size:10px;">(EM BREVE)</span></label>
+        <select id="selectTema" class="opt-select" disabled>
+          <option value="1993" data-i18n="optThemeDefault">Padrão 1993 (Não implementado)</option>
+        </select>
+      </div>
+
+      <button id="btnVoltarOptions" class="menu-btn" data-i18n="btnBack">VOLTAR</button>
+    </div>
+
+    <!-- TELA 3: CRÉDITOS -->
+    <div id="telaCredits" class="tela-menu">
+      <div class="menu-titulo" data-i18n="credTitle">CRÉDITOS</div>
+
+      <div class="creditos-texto" id="textoCreditos">
+        <!-- Preenchido dinamicamente pelo idioma -->
+      </div>
+
+      <button id="btnVoltarCredits" class="menu-btn" data-i18n="btnBack">VOLTAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- ÁREA DA TV -->
 <div id="tv-container">
   <canvas id="tela" width="960" height="720"></canvas>
   <div id="osd">03</div>
   <div id="recBadge">● REC</div>
 </div>
 
+<!-- PAINEL LATERAL -->
 <div id="painel">
-  <h2>Conversor Jerrold 450 (Ao Vivo)</h2>
+  <div class="canal-box" style="padding: 6px;">
+    <button id="btnAbrirMenu" style="width:100%; font-size:11.5px;" data-i18n="btnMenuTop">☰ MENU PRINCIPAL (ESC)</button>
+  </div>
+
+  <h2 data-i18n="secTuner">Conversor Jerrold 450 (Ao Vivo)</h2>
   
   <label class="btn-arquivo">
-    + ADICIONAR VÍDEOS NOS CANAIS (.MP4)
+    <span data-i18n="btnAddVideos">+ ADICIONAR VÍDEOS NOS CANAIS (.MP4)</span>
     <input type="file" id="inputVideos" accept="video/*" multiple>
   </label>
 
-  <button id="btnGravar" class="btn-rec">● GRAVAR VÍDEO + ÁUDIO</button>
+  <button id="btnGravar" class="btn-rec" data-i18n="btnRecord">● GRAVAR VÍDEO + ÁUDIO</button>
 
   <div class="canal-box">
     <button id="chMenos">CH ▼</button>
@@ -103,52 +224,52 @@
     <button id="chMais">CH ▲</button>
   </div>
 
-  <h2>Satélite Banda C (Por Canal)</h2>
+  <h2 data-i18n="secSat">Satélite Banda C (Por Canal)</h2>
 
   <div class="controle">
-    <label>Trânsito Solar (Gradual) <span id="vSolar">25%</span></label>
+    <label><span data-i18n="lblSolar">Trânsito Solar (Gradual)</span> <span id="vSolar">25%</span></label>
     <input type="range" id="solar" min="0" max="1" step="0.01" value="0.25">
   </div>
 
   <div class="controle">
-    <label>Sinal Cabo Coaxial <span id="vSinal">98%</span></label>
+    <label><span data-i18n="lblSignal">Sinal Cabo Coaxial</span> <span id="vSinal">98%</span></label>
     <input type="range" id="sinal" min="0" max="1" step="0.01" value="0.98">
   </div>
 
   <div class="controle">
-    <label>Volume (Áudio + Estalos FM) <span id="vVol">80%</span></label>
+    <label><span data-i18n="lblVol">Volume (Áudio + Estalos FM)</span> <span id="vVol">80%</span></label>
     <input type="range" id="volume" min="0" max="1" step="0.01" value="0.80">
   </div>
 
-  <h2>Ajustes da TV & Fita VHS</h2>
+  <h2 data-i18n="secTV">Ajustes da TV & Fita VHS</h2>
 
   <div class="controle">
-    <label>Brilho <span id="vBrilho">0%</span></label>
+    <label><span data-i18n="lblBright">Brilho</span> <span id="vBrilho">0%</span></label>
     <input type="range" id="brilho" min="-0.5" max="0.5" step="0.01" value="0">
   </div>
 
   <div class="controle">
-    <label>Contraste <span id="vContraste">104%</span></label>
+    <label><span data-i18n="lblContrast">Contraste</span> <span id="vContraste">104%</span></label>
     <input type="range" id="contraste" min="0" max="2" step="0.01" value="1.04">
   </div>
 
   <div class="controle">
-    <label>Saturação (NTSC) <span id="vSaturacao">115%</span></label>
+    <label><span data-i18n="lblSat">Saturação (NTSC)</span> <span id="vSaturacao">115%</span></label>
     <input type="range" id="saturacao" min="0" max="2.5" step="0.01" value="1.15">
   </div>
 
   <div class="controle">
-    <label>Suavidade VHS (Blur Analógico) <span id="vNitidez">65%</span></label>
+    <label><span data-i18n="lblBlur">Suavidade VHS (Blur Analógico)</span> <span id="vNitidez">65%</span></label>
     <input type="range" id="nitidez" min="0" max="1" step="0.05" value="0.65">
   </div>
 
   <div class="controle">
-    <label>Fantasma / Reflexão <span id="vFantasma">8%</span></label>
+    <label><span data-i18n="lblGhost">Fantasma / Reflexão</span> <span id="vFantasma">8%</span></label>
     <input type="range" id="fantasma" min="0" max="0.8" step="0.01" value="0.08">
   </div>
 
   <div class="check-row">
-    <span>Ruído de Cabeçote VHS (Borda Inferior)</span>
+    <span data-i18n="lblVhsNoise">Ruído de Cabeçote VHS (Borda Inferior)</span>
     <input type="checkbox" id="vhsNoise" checked style="accent-color:#39ff14;">
   </div>
 
@@ -156,15 +277,176 @@
     <button id="btnAspecto" style="width:100%; font-size:11.5px;">TELA: 4:3 (NTSC 1993)</button>
   </div>
 
-  <div class="dica">
-    <b>Atalhos:</b> <b>H</b> esconde painel | <b>↑/↓</b> troca canal.<br>
-    Todos os canais rodam ao vivo simultaneamente sem resetar ao zapear!
+  <div class="dica" id="textoDica">
+    <b>Atalhos:</b> <b>H</b> esconde painel | <b>↑/↓</b> troca canal | <b>ESC</b> menu.
   </div>
 </div>
 
 <div id="poolVideos" style="display:none"></div>
 
 <script>
+// --- SISTEMA DE TRADUÇÃO (PT-BR / EN-US) ---
+let idiomaAtual = 'pt';
+
+const i18n = {
+  pt: {
+    appTitle: 'SIMULADOR TV ANALÓGICA RF',
+    menuStart: 'COMEÇAR',
+    menuOptions: 'CONFIGURAÇÕES',
+    menuCredits: 'CRÉDITOS',
+    menuExit: 'SAIR',
+    optTitle: 'CONFIGURAÇÕES',
+    optLang: 'Idioma / Language',
+    optMasterVol: 'Volume Geral',
+    optTheme: 'Tema do Aplicativo',
+    optSoon: '(EM BREVE)',
+    optThemeDefault: 'Padrão 1993 (Ainda não implementado)',
+    credTitle: 'CRÉDITOS',
+    btnBack: 'VOLTAR',
+    btnMenuTop: '☰ MENU PRINCIPAL (ESC)',
+    secTuner: 'Conversor Jerrold 450 (Ao Vivo)',
+    btnAddVideos: '+ ADICIONAR VÍDEOS NOS CANAIS (.MP4)',
+    btnRecord: '● GRAVAR VÍDEO + ÁUDIO',
+    btnStopRecord: '■ PARAR E SALVAR VÍDEO',
+    noSignal: 'SEM SINAL',
+    secSat: 'Satélite Banda C (Por Canal)',
+    lblSolar: 'Trânsito Solar (Gradual)',
+    lblSignal: 'Sinal Cabo Coaxial',
+    lblVol: 'Volume (Áudio + Estalos FM)',
+    secTV: 'Ajustes da TV & Fita VHS',
+    lblBright: 'Brilho',
+    lblContrast: 'Contraste',
+    lblSat: 'Saturação (NTSC)',
+    lblBlur: 'Suavidade VHS (Blur Analógico)',
+    lblGhost: 'Fantasma / Reflexão',
+    lblVhsNoise: 'Ruído de Cabeçote VHS (Borda Inferior)',
+    aspect43: 'TELA: 4:3 (NTSC 1993)',
+    aspect169: 'TELA: 16:9 (WIDE)',
+    tipHtml: '<b>Atalhos:</b> <b>H</b> esconde painel | <b>↑/↓</b> troca canal | <b>ESC</b> menu.',
+    creditsHtml: `
+      <strong>Idealização, Direção Criativa & Testes:</strong><br>
+      YTMZ<br><br>
+      <strong>Assistência de Programação & Shaders:</strong><br>
+      Google Gemini (WebGL 2, Web Audio API & Electron)<br><br>
+      <strong>Inspiração Técnica:</strong><br>
+      Fenômeno real de Trânsito Solar (Sun Outage) em receptores analógicos Banda C e gravações VHS de 1993.
+    `
+  },
+  en: {
+    appTitle: 'ANALOG RF TV SIMULATOR',
+    menuStart: 'START',
+    menuOptions: 'OPTIONS',
+    menuCredits: 'CREDITS',
+    menuExit: 'EXIT',
+    optTitle: 'OPTIONS',
+    optLang: 'Language / Idioma',
+    optMasterVol: 'Master Volume',
+    optTheme: 'App Theme',
+    optSoon: '(COMING SOON)',
+    optThemeDefault: 'Default 1993 (Not implemented yet)',
+    credTitle: 'CREDITS',
+    btnBack: 'BACK',
+    btnMenuTop: '☰ MAIN MENU (ESC)',
+    secTuner: 'Jerrold 450 Cable Box (Live)',
+    btnAddVideos: '+ ADD CHANNEL VIDEOS (.MP4)',
+    btnRecord: '● RECORD VIDEO + AUDIO',
+    btnStopRecord: '■ STOP & SAVE VIDEO',
+    noSignal: 'NO SIGNAL',
+    secSat: 'C-Band Satellite (Per Channel)',
+    lblSolar: 'Sun Outage (Gradual)',
+    lblSignal: 'Coax Cable Signal',
+    lblVol: 'Volume (Audio + FM Pops)',
+    secTV: 'TV & VHS Tape Adjustments',
+    lblBright: 'Brightness',
+    lblContrast: 'Contrast',
+    lblSat: 'Saturation (NTSC)',
+    lblBlur: 'VHS Softness (Analog Blur)',
+    lblGhost: 'Ghosting / Reflection',
+    lblVhsNoise: 'VHS Head-Switching Noise (Bottom)',
+    aspect43: 'SCREEN: 4:3 (NTSC 1993)',
+    aspect169: 'SCREEN: 16:9 (WIDE)',
+    tipHtml: '<b>Shortcuts:</b> <b>H</b> hide panel | <b>↑/↓</b> change channel | <b>ESC</b> menu.',
+    creditsHtml: `
+      <strong>Concept, Creative Direction & Testing:</strong><br>
+      YTMZ<br><br>
+      <strong>Programming & Shader Assistance:</strong><br>
+      Google Gemini (WebGL 2, Web Audio API & Electron)<br><br>
+      <strong>Technical Inspiration:</strong><br>
+      Real C-Band analog satellite Sun Outage interference and 1993 VHS cable TV captures.
+    `
+  }
+};
+
+function aplicarIdioma(lang) {
+  idiomaAtual = lang;
+  const dict = i18n[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) el.textContent = dict[key];
+  });
+  document.getElementById('textoCreditos').innerHTML = dict.creditsHtml;
+  document.getElementById('textoDica').innerHTML = dict.tipHtml;
+  if (!canais[canalAtual]) {
+    document.getElementById('chNome').textContent = dict.noSignal;
+  }
+  const btnAsp = document.getElementById('btnAspecto');
+  btnAsp.textContent = canvas.classList.contains('widescreen') ? dict.aspect169 : dict.aspect43;
+  if (gravando) {
+    document.getElementById('btnGravar').textContent = dict.btnStopRecord;
+  }
+}
+
+// --- NAVEGAÇÃO ENTRE TELAS DO MENU ---
+function mostrarTelaMenu(idTela) {
+  document.querySelectorAll('.tela-menu').forEach(t => t.classList.remove('ativa'));
+  document.getElementById(idTela).classList.add('ativa');
+}
+
+document.getElementById('btnMenuStart').onclick = () => {
+  iniciarAudio();
+  document.getElementById('menuOverlay').classList.add('oculto');
+};
+
+document.getElementById('btnMenuOptions').onclick = () => mostrarTelaMenu('telaOptions');
+document.getElementById('btnMenuCredits').onclick = () => mostrarTelaMenu('telaCredits');
+document.getElementById('btnVoltarOptions').onclick = () => mostrarTelaMenu('telaPrincipal');
+document.getElementById('btnVoltarCredits').onclick = () => mostrarTelaMenu('telaPrincipal');
+
+document.getElementById('btnAbrirMenu').onclick = () => {
+  mostrarTelaMenu('telaPrincipal');
+  document.getElementById('menuOverlay').classList.remove('oculto');
+};
+
+// Botão Sair / Exit (fecha o Electron imediatamente)
+document.getElementById('btnMenuExit').onclick = () => {
+  try {
+    const { ipcRenderer } = require('electron');
+    ipcRenderer.send('sair-app');
+  } catch (e) {
+    window.close();
+  }
+};
+
+// Seletor de Idioma
+document.getElementById('selectIdioma').addEventListener('change', (e) => {
+  aplicarIdioma(e.target.value);
+});
+
+// Sincronização entre Volume Geral das Configurações e Volume do Simulador
+const sliderVolMenu = document.getElementById('masterVolumeOpt');
+const sliderVolPainel = document.getElementById('volume');
+
+sliderVolMenu.addEventListener('input', () => {
+  iniciarAudio();
+  const v = sliderVolMenu.value;
+  sliderVolPainel.value = v;
+  const pct = Math.round(parseFloat(v) * 100) + '%';
+  document.getElementById('vMasterOpt').textContent = pct;
+  document.getElementById('vVol').textContent = pct;
+  atualizarAudio();
+});
+
+// --- WEBGL 2 & SHADERS ---
 const canvas = document.getElementById('tela');
 const gl = canvas.getContext('webgl2');
 const osd = document.getElementById('osd');
@@ -234,13 +516,11 @@ void main() {
   vec2 uv = v_uv;
   float frame_t = floor(u_time * 59.94);
 
-  // 1. Ruído de cabeçote VHS animado na base
   if (u_vhsNoise && uv.y > 0.972) {
     float faixa_vhs = smoothstep(0.972, 1.0, uv.y);
     uv.x = fract(uv.x + ruido_macio(vec2(uv.y * 120.0 + frame_t * 3.1, frame_t * 1.7)) * 0.035 * faixa_vhs);
   }
 
-  // 2. Tremor horizontal contínuo + salto de troca de canal
   float sinalEfetivo = u_temVideo ? u_sinal : 0.0;
   float perdaSinal = 1.0 - sinalEfetivo;
   float instabilidade = clamp(u_trocaCanal + pow(perdaSinal, 2.5) * 0.75 + pow(u_solar, 4.0) * 0.2, 0.0, 1.0);
@@ -251,7 +531,6 @@ void main() {
 
   vec2 pixel = 1.0 / vec2(960.0, 720.0);
 
-  // 3. Desfoque analógico de fita VHS
   float blur_raio = 0.6 + u_nitidez * 2.2;
   vec3 cor = vec3(0.0);
   if (u_temVideo) {
@@ -264,17 +543,14 @@ void main() {
     cor = vec3(0.11);
   }
 
-  // Fantasma suave
   vec3 cor_fantasma = u_temVideo ? texture(u_tex, vec2(fract(uv_d.x - 0.014), uv_d.y)).rgb : cor;
   cor = mix(cor, max(cor, cor_fantasma), u_fantasma);
 
-  // Sangramento horizontal de cor NTSC
   vec3 cor_croma = u_temVideo ? texture(u_tex, uv_d - vec2(pixel.x * 5.0, 0.0)).rgb : cor;
   vec3 yiq = rgb_para_yiq(cor);
   vec3 yiq_croma = rgb_para_yiq(cor_croma);
   yiq.yz = mix(yiq.yz, yiq_croma.yz, 0.65);
 
-  // 4. TRAÇOS HORIZONTAIS FM SPARKLES (Progressão real: raríssimos em 1-5%, densos em 80-100%)
   float tracos_luma = 0.0;
   float tracos_i = 0.0;
   float tracos_q = 0.0;
@@ -286,7 +562,6 @@ void main() {
     float r1 = ruido_macio(vec2(uv.x * 58.0 + shift_x1 + hash12(vec2(floor(uv.y * 270.0), frame_t)) * 15.0, uv.y * 270.0 + frame_t * 41.0));
     float r2 = ruido_macio(vec2(uv.x * 38.0 + shift_x2 - frame_t * 9.0, uv.y * 320.0 + frame_t * 59.0));
     
-    // Limiar ultra-seletivo nas pontas baixas: em 2% apenas picos acima de 0.985 passam (1 ou 2 traços na tela)
     float curva_solar = pow(u_solar, 1.45);
     float limiar = 0.992 - curva_solar * 0.65;
     float intensidade_pico = smoothstep(0.0, 0.15, u_solar) * 0.55 + u_solar * 0.45;
@@ -303,7 +578,6 @@ void main() {
     tracos_q += sin(ang) * pico_cor * 0.50 * intensidade_pico;
   }
 
-  // 5. GRANULAÇÃO DE FITA VHS E NEVE EM MOVIMENTO CONSTANTE (60 FPS)
   vec2 mov_gran1 = vec2(hash12(vec2(frame_t, 3.1)) * 700.0, hash12(vec2(frame_t, 9.7)) * 700.0);
   vec2 mov_gran2 = vec2(hash12(vec2(frame_t, 14.2)) * 700.0, hash12(vec2(frame_t, 21.8)) * 700.0);
 
@@ -357,19 +631,37 @@ gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
 
-// --- ÁUDIO ANALÓGICO COM DISTORÇÃO FM + ESTALOS + GRAVAÇÃO ---
+// --- ÁUDIO ANALÓGICO COM OVERDRIVE AGC + SIBILÂNCIA FM ("S" -> "X") ---
 let audioCtx, hissGain, clickGain, shaperNode, masterGain, tvToneFilter, recordDest;
+let preEmphasisFilter, sibilanceShaper, sibilanceBandFilter, sibilanceGain, agcBoostGain, cleanHighCut;
 
 function criarCurvaDistorcao(intensidade) {
   const n = 44100;
   const curve = new Float32Array(n);
-  const k = intensidade * 65.0;
   for (let i = 0; i < n; ++i) {
     const x = (i * 2) / n - 1;
-    if (k < 0.1) {
+    if (intensidade < 0.05) {
       curve[i] = x;
     } else {
-      curve[i] = ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+      const drive = 1.0 + Math.pow(intensidade, 1.1) * 9.5;
+      const asym = x >= 0 ? 1.25 : 0.85;
+      curve[i] = Math.tanh(x * asym * drive) * (1.0 + intensidade * 0.25);
+    }
+  }
+  return curve;
+}
+
+function criarCurvaSibilancia(intensidade) {
+  const n = 44100;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; ++i) {
+    const x = (i * 2) / n - 1;
+    if (intensidade < 0.05) {
+      curve[i] = 0.0;
+    } else {
+      const drive = 2.0 + intensidade * 45.0;
+      const square = Math.sign(x) * Math.min(1.0, Math.abs(x * drive));
+      curve[i] = square * 0.65;
     }
   }
   return curve;
@@ -396,7 +688,7 @@ function iniciarAudio() {
 
   const hissFilter = audioCtx.createBiquadFilter();
   hissFilter.type = 'bandpass';
-  hissFilter.frequency.value = 1500;
+  hissFilter.frequency.value = 1550;
   hissFilter.Q.value = 0.55;
 
   hissGain = audioCtx.createGain();
@@ -435,17 +727,54 @@ function iniciarAudio() {
   clickGain.connect(masterGain);
   clickSrc.start(0);
 
-  tvToneFilter = audioCtx.createBiquadFilter();
-  tvToneFilter.type = 'bandpass';
-  tvToneFilter.frequency.value = 1100;
-  tvToneFilter.Q.value = 0.32;
+  preEmphasisFilter = audioCtx.createBiquadFilter();
+  preEmphasisFilter.type = 'highshelf';
+  preEmphasisFilter.frequency.value = 2800;
+  preEmphasisFilter.gain.value = 6.0;
+
+  agcBoostGain = audioCtx.createGain();
+  agcBoostGain.gain.value = 1.0;
 
   shaperNode = audioCtx.createWaveShaper();
-  shaperNode.oversample = '2x';
+  shaperNode.oversample = '4x';
   shaperNode.curve = criarCurvaDistorcao(0.25);
 
-  tvToneFilter.connect(shaperNode);
-  shaperNode.connect(masterGain);
+  cleanHighCut = audioCtx.createBiquadFilter();
+  cleanHighCut.type = 'lowpass';
+  cleanHighCut.frequency.value = 12000;
+
+  tvToneFilter = audioCtx.createBiquadFilter();
+  tvToneFilter.type = 'highpass';
+  tvToneFilter.frequency.value = 180;
+
+  preEmphasisFilter.connect(agcBoostGain);
+  agcBoostGain.connect(shaperNode);
+  shaperNode.connect(cleanHighCut);
+  cleanHighCut.connect(tvToneFilter);
+  tvToneFilter.connect(masterGain);
+
+  sibilanceBandFilter = audioCtx.createBiquadFilter();
+  sibilanceBandFilter.type = 'bandpass';
+  sibilanceBandFilter.frequency.value = 5800;
+  sibilanceBandFilter.Q.value = 2.2;
+
+  sibilanceShaper = audioCtx.createWaveShaper();
+  sibilanceShaper.oversample = '4x';
+  sibilanceShaper.curve = criarCurvaSibilancia(0.25);
+
+  const xFormantFilter = audioCtx.createBiquadFilter();
+  xFormantFilter.type = 'bandpass';
+  xFormantFilter.frequency.value = 2600;
+  xFormantFilter.Q.value = 1.6;
+
+  sibilanceGain = audioCtx.createGain();
+  sibilanceGain.gain.value = 0.0;
+
+  preEmphasisFilter.connect(sibilanceBandFilter);
+  sibilanceBandFilter.connect(sibilanceShaper);
+  sibilanceShaper.connect(xFormantFilter);
+  xFormantFilter.connect(sibilanceGain);
+  sibilanceGain.connect(masterGain);
 
   Object.values(canais).forEach(conectarCanalAoAudio);
   atualizarAudio();
@@ -457,12 +786,17 @@ function conectarCanalAoAudio(canalObj) {
   const gain = audioCtx.createGain();
   gain.gain.value = 0.0;
   src.connect(gain);
-  gain.connect(tvToneFilter);
+  gain.connect(preEmphasisFilter);
   canalObj.gainNode = gain;
   canalObj.audioConectado = true;
 }
 
 function clampVal(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+function smoothstepJS(edge0, edge1, x) {
+  const t = clampVal((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
 
 function atualizarAudio() {
   if (!audioCtx) return;
@@ -473,24 +807,32 @@ function atualizarAudio() {
   
   masterGain.gain.value = vol;
 
-  const nivelDistorcao = clampVal(Math.pow(solar, 1.45) * 1.25 + Math.pow(1.0 - sinal, 1.5) * 1.2, 0.0, 1.5);
-  shaperNode.curve = criarCurvaDistorcao(nivelDistorcao);
+  const perdaSinal = 1.0 - sinal;
+  const estresseFM = clampVal(Math.pow(solar, 1.15) * 1.25 + Math.pow(perdaSinal, 1.2) * 1.45, 0.0, 1.6);
+
+  agcBoostGain.gain.value = 1.0 + estresseFM * 1.65;
+  preEmphasisFilter.gain.value = 4.0 + estresseFM * 14.0;
+  cleanHighCut.frequency.value = Math.max(2400, 12000 - estresseFM * 6200);
+
+  shaperNode.curve = criarCurvaDistorcao(estresseFM);
+  sibilanceShaper.curve = criarCurvaSibilancia(estresseFM);
+  sibilanceGain.gain.value = clampVal(estresseFM * 1.35, 0.0, 1.8);
 
   Object.entries(canais).forEach(([chNum, cObj]) => {
     if (cObj.gainNode) {
       if (parseInt(chNum) === canalAtual) {
-        cObj.gainNode.gain.value = Math.pow(sinal, 0.7) * (1.0 + solar * 0.45);
+        cObj.gainNode.gain.value = smoothstepJS(0.02, 0.22, sinal);
       } else {
         cObj.gainNode.gain.value = 0.0;
       }
     }
   });
 
-  hissGain.gain.value = Math.pow(1.0 - sinal, 1.3) * 0.42 + Math.pow(solar, 1.85) * 0.22;
-  clickGain.gain.value = Math.pow(solar, 1.55) * 0.85 + Math.pow(1.0 - sinal, 1.6) * 0.35;
+  hissGain.gain.value = Math.pow(perdaSinal, 1.25) * 0.42 + Math.pow(solar, 1.8) * 0.22;
+  clickGain.gain.value = Math.pow(solar, 1.45) * 0.85 + Math.pow(perdaSinal, 1.55) * 0.35;
 }
 
-// --- GERENCIADOR DE CANAIS SIMULTÂNEOS (ACUMULATIVO E SEM RESETAR) ---
+// --- GERENCIADOR DE CANAIS SIMULTÂNEOS ---
 let canais = {};
 let canalAtual = 3;
 let proximoCanalLivre = 3;
@@ -525,7 +867,7 @@ function sintonizarCanal(num) {
       canais[canalAtual].videoEl.play();
     }
   } else {
-    document.getElementById('chNome').textContent = 'SEM SINAL';
+    document.getElementById('chNome').textContent = i18n[idiomaAtual].noSignal;
   }
   atualizarAudio();
 }
@@ -536,7 +878,7 @@ document.getElementById('inputVideos').addEventListener('change', (e) => {
   const presetsSol = [0.25, 0.0, 0.68, 0.12, 0.0, 0.48, 0.85];
   let primeiroAdicionado = null;
 
-  arquivos.forEach((arq, idx) => {
+  arquivos.forEach((arq) => {
     const ch = proximoCanalLivre;
     if (ch <= 30) {
       if (primeiroAdicionado === null) primeiroAdicionado = ch;
@@ -563,9 +905,7 @@ document.getElementById('inputVideos').addEventListener('change', (e) => {
     }
   });
 
-  if (primeiroAdicionado !== null) {
-    sintonizarCanal(primeiroAdicionado);
-  }
+  if (primeiroAdicionado !== null) sintonizarCanal(primeiroAdicionado);
   e.target.value = '';
 });
 
@@ -579,6 +919,7 @@ let gravando = false;
 
 document.getElementById('btnGravar').onclick = function() {
   iniciarAudio();
+  const dict = i18n[idiomaAtual];
   if (!gravando) {
     chunksGravados = [];
     const videoStream = canvas.captureStream(60);
@@ -587,9 +928,15 @@ document.getElementById('btnGravar').onclick = function() {
       ...recordDest.stream.getAudioTracks()
     ]);
 
-    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-      ? 'video/webm;codecs=vp9,opus'
-      : 'video/webm';
+    let mime = 'video/webm';
+    let ext = 'webm';
+    if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')) {
+      mime = 'video/mp4;codecs=avc1,mp4a.40.2';
+      ext = 'mp4';
+    } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) {
+      mime = 'video/webm;codecs=vp9,opus';
+      ext = 'webm';
+    }
 
     mediaRecorder = new MediaRecorder(combinedStream, { mimeType: mime, videoBitsPerSecond: 8000000 });
     mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunksGravados.push(e.data); };
@@ -598,20 +945,20 @@ document.getElementById('btnGravar').onclick = function() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `gravacao_tv_rf_${Date.now()}.webm`;
+      a.download = `gravacao_tv_rf_${Date.now()}.${ext}`;
       a.click();
       URL.revokeObjectURL(url);
     };
 
-    mediaRecorder.start();
+    mediaRecorder.start(250);
     gravando = true;
-    this.textContent = '■ PARAR E SALVAR VÍDEO';
+    this.textContent = dict.btnStopRecord;
     this.classList.add('gravando');
     document.getElementById('recBadge').style.display = 'block';
   } else {
     mediaRecorder.stop();
     gravando = false;
-    this.textContent = '● GRAVAR VÍDEO + ÁUDIO';
+    this.textContent = dict.btnRecord;
     this.classList.remove('gravando');
     document.getElementById('recBadge').style.display = 'none';
   }
@@ -620,13 +967,13 @@ document.getElementById('btnGravar').onclick = function() {
 // --- SLIDERS ---
 const sliders = [
   ['solar', 'vSolar', v => Math.round(v*100) + '%', 'SOLAR'],
-  ['sinal', 'vSinal', v => Math.round(v*100) + '%', 'SINAL'],
+  ['sinal', 'vSinal', v => Math.round(v*100) + '%', 'SIGNAL'],
   ['volume', 'vVol', v => Math.round(v*100) + '%', 'VOL'],
-  ['brilho', 'vBrilho', v => Math.round(v*200) + '%', 'BRILHO'],
-  ['contraste', 'vContraste', v => Math.round(v*100) + '%', 'CONTRASTE'],
-  ['saturacao', 'vSaturacao', v => Math.round(v*100) + '%', 'COR'],
-  ['nitidez', 'vNitidez', v => Math.round(v*100) + '%', 'SUAVIDADE'],
-  ['fantasma', 'vFantasma', v => Math.round(v*125) + '%', 'FANTASMA']
+  ['brilho', 'vBrilho', v => Math.round(v*200) + '%', 'BRIGHT'],
+  ['contraste', 'vContraste', v => Math.round(v*100) + '%', 'CONTRAST'],
+  ['saturacao', 'vSaturacao', v => Math.round(v*100) + '%', 'COLOR'],
+  ['nitidez', 'vNitidez', v => Math.round(v*100) + '%', 'VHS BLUR'],
+  ['fantasma', 'vFantasma', v => Math.round(v*125) + '%', 'GHOST']
 ];
 
 sliders.forEach(([id, labelId, fmt, osdNome]) => {
@@ -636,6 +983,11 @@ sliders.forEach(([id, labelId, fmt, osdNome]) => {
     const val = parseFloat(el.value);
     document.getElementById(labelId).textContent = fmt(val);
     mostrarOSD(`${osdNome} ${fmt(val)}`);
+
+    if (id === 'volume') {
+      sliderVolMenu.value = val;
+      document.getElementById('vMasterOpt').textContent = fmt(val);
+    }
 
     if (canais[canalAtual]) {
       if (id === 'solar') canais[canalAtual].solar = val;
@@ -647,14 +999,28 @@ sliders.forEach(([id, labelId, fmt, osdNome]) => {
 
 document.getElementById('btnAspecto').onclick = function() {
   canvas.classList.toggle('widescreen');
-  this.textContent = canvas.classList.contains('widescreen') ? 'TELA: 16:9 (WIDE)' : 'TELA: 4:3 (NTSC 1993)';
+  const dict = i18n[idiomaAtual];
+  this.textContent = canvas.classList.contains('widescreen') ? dict.aspect169 : dict.aspect43;
 };
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const ov = document.getElementById('menuOverlay');
+    if (ov.classList.contains('oculto')) {
+      mostrarTelaMenu('telaPrincipal');
+      ov.classList.remove('oculto');
+    } else {
+      ov.classList.add('oculto');
+    }
+  }
+  if (!document.getElementById('menuOverlay').classList.contains('oculto')) return;
   if (e.key.toLowerCase() === 'h') document.getElementById('painel').classList.toggle('oculto');
   if (e.key === 'ArrowUp') { iniciarAudio(); sintonizarCanal(canalAtual + 1); }
   if (e.key === 'ArrowDown') { iniciarAudio(); sintonizarCanal(canalAtual - 1); }
 });
+
+// Inicializa textos no idioma padrão
+aplicarIdioma('pt');
 
 function render(t) {
   if (pulsoTroca > 0.0) pulsoTroca = Math.max(0.0, pulsoTroca - 0.045);
