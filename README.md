@@ -32,3 +32,21 @@ Em respeito à transparência no desenvolvimento de software, este projeto foi c
 
 - **Idealização, Direção Criativa & Testes:** YTMZ — definição dos requisitos técnicos, curadoria de referências reais de *Sun Outage* (1993), validação visual/sonora quadro a quadro e testes de desempenho.
 - **Assistência de Programação:** Google Gemini — escrita e refinamento dos shaders GLSL (espaço de cor YIQ, ruído FM e suavidade VHS), síntese de áudio analógico (Web Audio API) e scripts de empacotamento.
+
+## ❔ FAQ - Frequently Asked Questions
+Aqui estão respostas dadas para perguntas (não) feitas.
+
+**P: Haverá versão para Linux ou Mac?**
+R: Provavelmente não. Não testei se o app de Windows funciona no Linux e Mac pelo Wine, mas deve funcionar. Também não pretendo fazer versão pra iOS.
+
+**P: Como o simulador funciona?**
+R: É bem simples. Tudo é feito em HTML e pouquíssimas coisas (como a função de salvar os vídeos no Android) são feitas em Java e em JavaScript. Por isso é muito leve e funciona em qualquer placa de vídeo integrada ou dedicada moderna. Adicionarei mais detalhes do funcionamento de forma gradual no futuro.
+
+**P: O que te deu a ideia do simulador?**
+R: Sempre gostei de coisas antigas e retrô. Nunca achei um programa que conseguisse simular bem esses efeitos de TV analógica (no caso a parabólica de banda C) e resolvi fazer eu mesmo um simulador bem simples com a ajuda benigna da Inteligência Artificial.
+
+**P: Como pretende ir melhorando o simulador?**
+R: Devo atualizar ele poucas vezes. A atualização demora, vem muita coisa nova. Sempre assim. Também pretendo fazer uma versão PRO do simulador, voltado para placas de vídeo mais potentes, com melhores efeitos visuais e de áudio, além de muito mais funções. Mesmo sendo "PRO", também será gratuito. Também irei disponibilizar o simulador em Inglês.
+
+# 📩 Envie sua pergunta ou sugestão:
+Envie pelo e-mail **ytmzreserva@gmail.com**.
